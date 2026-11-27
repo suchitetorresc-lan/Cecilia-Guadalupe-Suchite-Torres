@@ -30,7 +30,18 @@ import type {
 
 dotenv.config();
 
-const PORT = 3000;
+const rawEnvPort = Number(process.env.PORT);
+const nginxPort = Number(process.env.NGINX_PORT);
+const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+const PORT =
+  Number.isInteger(rawEnvPort) &&
+  rawEnvPort > 0 &&
+  rawEnvPort <= 65535 &&
+  rawEnvPort !== nginxPort
+    ? rawEnvPort
+    : Number.isInteger(defaultAppPort) && defaultAppPort > 0 && defaultAppPort <= 65535
+      ? defaultAppPort
+      : 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 
 interface TokenPayload {
@@ -351,6 +362,7 @@ const VALID_CATEGORIES: CakeCategory[] = ['Clásicos', 'Frutales', 'Chocolate', 
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -1036,15 +1048,25 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    app.use('/api', (_req, res) => {
+      res.status(404).json({ error: 'Ruta API no encontrada.' });
+    });
     const distDir = path.resolve(process.cwd(), 'dist');
+    const indexHtmlPath = path.join(distDir, 'index.html');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      if (!fs.existsSync(indexHtmlPath)) {
+        res
+          .status(503)
+          .send('Aplicación no compilada. Ejecuta npm run build antes de iniciar en producción.');
+        return;
+      }
+      res.sendFile(indexHtmlPath);
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Dulcette server listening on http://localhost:${PORT}`);
+    console.log(`Dulcette server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
