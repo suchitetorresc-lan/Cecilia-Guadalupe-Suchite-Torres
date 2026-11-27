@@ -1,0 +1,505 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // 1. REGLA GLOBAL POR DEFECTO: DENEGAR TODO ACCESO NO AUTORIZADO
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // 2. FUNCIONES AUXILIARES DE IDENTIDAD Y VALIDACIÓN
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Autorización estricta de Administrador por UID registrado en /admins/{adminUid} con uid, role == 'admin' y active == true.
+    // Ningún usuario puede crear, modificar o eliminar documentos en /admins.
+    function isActiveAdminDoc(adminDoc) {
+      return adminDoc != null
+        && 'uid' in adminDoc.data
+        && adminDoc.data.uid is string
+        && adminDoc.data.uid == request.auth.uid
+        && 'role' in adminDoc.data
+        && adminDoc.data.role is string
+        && adminDoc.data.role == 'admin'
+        && 'active' in adminDoc.data
+        && adminDoc.data.active is bool
+        && adminDoc.data.active == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && isActiveAdminDoc(get(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Si el campo 'id' se envía en el documento, debe coincidir exactamente con el ID del documento.
+    function isValidOptionalDocId(data, expectedDocId) {
+      return !('id' in data) || (data.id is string && data.id == expectedDocId);
+    }
+
+    // Metadatos permitidos únicamente durante migración histórica controlada por Admin.
+    function isLiveRecord(data) {
+      return !('isHistorical' in data) && !('migratedByUid' in data);
+    }
+
+    function isValidHistoricalMigration(data) {
+      return 'isHistorical' in data
+        && data.isHistorical is bool
+        && data.isHistorical == true
+        && 'migratedByUid' in data
+        && data.migratedByUid is string
+        && data.migratedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.createdAt < request.time;
+    }
+
+    function hasImmutableHistoricalMeta() {
+      return (
+        !('isHistorical' in existing())
+        && !('migratedByUid' in existing())
+        && !('isHistorical' in incoming())
+        && !('migratedByUid' in incoming())
+      ) || (
+        'isHistorical' in existing()
+        && existing().isHistorical == true
+        && 'isHistorical' in incoming()
+        && incoming().isHistorical == existing().isHistorical
+        && 'migratedByUid' in existing()
+        && 'migratedByUid' in incoming()
+        && incoming().migratedByUid == existing().migratedByUid
+      );
+    }
+
+    // =========================================================================
+    // 3. VALIDADORES COMPLETOS DE ARREGLOS (TODOS LOS ELEMENTOS, NO SOLO EL [0])
+    // =========================================================================
+
+    // --- Ingredientes de producto en /products (0..14 -> máx 15 elementos) ---
+    function isValidIngredientAt(list, idx) {
+      return list.size() <= idx
+        || (list[idx] is string && list[idx].size() >= 1 && list[idx].size() <= 60);
+    }
+
+    function areAllIngredientsValid(list) {
+      return list is list && list.size() <= 15
+        && isValidIngredientAt(list, 0) && isValidIngredientAt(list, 1)
+        && isValidIngredientAt(list, 2) && isValidIngredientAt(list, 3)
+        && isValidIngredientAt(list, 4) && isValidIngredientAt(list, 5)
+        && isValidIngredientAt(list, 6) && isValidIngredientAt(list, 7)
+        && isValidIngredientAt(list, 8) && isValidIngredientAt(list, 9)
+        && isValidIngredientAt(list, 10) && isValidIngredientAt(list, 11)
+        && isValidIngredientAt(list, 12) && isValidIngredientAt(list, 13)
+        && isValidIngredientAt(list, 14);
+    }
+
+    // --- Tamaños de producto en /products (1..6 presentaciones) sincronizados con sizePrices ---
+    function isValidProductSize(sizeObj, sizePrices) {
+      return sizeObj is map
+        && sizeObj.keys().hasAll(['label', 'servings', 'price'])
+        && sizeObj.keys().hasOnly(['label', 'servings', 'price'])
+        && sizeObj.label is string && sizeObj.label.size() >= 1 && sizeObj.label.size() <= 50
+        && sizeObj.servings is string && sizeObj.servings.size() >= 1 && sizeObj.servings.size() <= 60
+        && sizeObj.price is number && sizeObj.price > 0 && sizeObj.price <= 100000
+        && sizeObj.label in sizePrices
+        && sizePrices[sizeObj.label] is number
+        && sizePrices[sizeObj.label] == sizeObj.price;
+    }
+
+    function isValidSizeAt(sizes, sizePrices, idx) {
+      return sizes.size() <= idx || isValidProductSize(sizes[idx], sizePrices);
+    }
+
+    function areAllProductSizesValid(sizes, sizePrices) {
+      return sizes is list && sizes.size() >= 1 && sizes.size() <= 6
+        && sizePrices is map && sizePrices.size() == sizes.size()
+        && isValidSizeAt(sizes, sizePrices, 0)
+        && isValidSizeAt(sizes, sizePrices, 1)
+        && isValidSizeAt(sizes, sizePrices, 2)
+        && isValidSizeAt(sizes, sizePrices, 3)
+        && isValidSizeAt(sizes, sizePrices, 4)
+        && isValidSizeAt(sizes, sizePrices, 5);
+    }
+
+    // --- Líneas de pedido en /orders (1..8 líneas; estructura y aritmética) ---
+    function isValidOrderItemStructure(item, maxQty) {
+      return item is map
+        && item.keys().hasAll(['productId', 'productName', 'sizeLabel', 'unitPrice', 'quantity', 'subtotal', 'dedication'])
+        && item.keys().hasOnly(['productId', 'productName', 'sizeLabel', 'unitPrice', 'quantity', 'subtotal', 'dedication'])
+        && item.productId is string && isValidId(item.productId)
+        && item.productName is string && item.productName.size() >= 1 && item.productName.size() <= 120
+        && item.sizeLabel is string && item.sizeLabel.size() >= 1 && item.sizeLabel.size() <= 50
+        && item.unitPrice is number && item.unitPrice > 0 && item.unitPrice <= 100000
+        && item.quantity is int && item.quantity >= 1 && item.quantity <= maxQty
+        && item.subtotal is number && item.subtotal == item.unitPrice * item.quantity
+        && item.dedication is string && item.dedication.size() <= 80;
+    }
+
+    function isValidOrderItemAt(items, idx) {
+      return items.size() <= idx || isValidOrderItemStructure(items[idx], 50);
+    }
+
+    function areAllOrderItemsValid(items) {
+      return items is list && items.size() >= 1 && items.size() <= 8
+        && isValidOrderItemAt(items, 0) && isValidOrderItemAt(items, 1)
+        && isValidOrderItemAt(items, 2) && isValidOrderItemAt(items, 3)
+        && isValidOrderItemAt(items, 4) && isValidOrderItemAt(items, 5)
+        && isValidOrderItemAt(items, 6) && isValidOrderItemAt(items, 7);
+    }
+
+    function orderItemSubtotalAt(items, idx) {
+      return items.size() > idx ? items[idx].subtotal : 0;
+    }
+
+    function sumOrderItemsSubtotal(items) {
+      return orderItemSubtotalAt(items, 0)
+        + orderItemSubtotalAt(items, 1)
+        + orderItemSubtotalAt(items, 2)
+        + orderItemSubtotalAt(items, 3)
+        + orderItemSubtotalAt(items, 4)
+        + orderItemSubtotalAt(items, 5)
+        + orderItemSubtotalAt(items, 6)
+        + orderItemSubtotalAt(items, 7);
+    }
+
+    // Validación contra /products/{productId} (1 sola lectura get() por ítem, máx 8 <= límite 10)
+    function matchesCatalogDoc(item, prodDoc) {
+      return prodDoc != null
+        && prodDoc.data.available == true
+        && item.productName == prodDoc.data.name
+        && item.sizeLabel in prodDoc.data.sizePrices
+        && item.unitPrice == prodDoc.data.sizePrices[item.sizeLabel];
+    }
+
+    function isOrderItemVerifiedAgainstCatalog(item) {
+      return matchesCatalogDoc(item, get(/databases/$(database)/documents/products/$(item.productId)));
+    }
+
+    function isOrderItemCatalogValidAt(items, idx) {
+      return items.size() <= idx || isOrderItemVerifiedAgainstCatalog(items[idx]);
+    }
+
+    function areAllOrderItemsVerifiedAgainstCatalog(items) {
+      return isOrderItemCatalogValidAt(items, 0)
+        && isOrderItemCatalogValidAt(items, 1)
+        && isOrderItemCatalogValidAt(items, 2)
+        && isOrderItemCatalogValidAt(items, 3)
+        && isOrderItemCatalogValidAt(items, 4)
+        && isOrderItemCatalogValidAt(items, 5)
+        && isOrderItemCatalogValidAt(items, 6)
+        && isOrderItemCatalogValidAt(items, 7);
+    }
+
+    // --- Líneas de venta presencial en /inPersonSales (1..10 líneas) ---
+    function isValidSaleItemAt(items, idx) {
+      return items.size() <= idx || isValidOrderItemStructure(items[idx], 100);
+    }
+
+    function areAllSaleItemsValid(items) {
+      return items is list && items.size() >= 1 && items.size() <= 10
+        && isValidSaleItemAt(items, 0) && isValidSaleItemAt(items, 1)
+        && isValidSaleItemAt(items, 2) && isValidSaleItemAt(items, 3)
+        && isValidSaleItemAt(items, 4) && isValidSaleItemAt(items, 5)
+        && isValidSaleItemAt(items, 6) && isValidSaleItemAt(items, 7)
+        && isValidSaleItemAt(items, 8) && isValidSaleItemAt(items, 9);
+    }
+
+    function sumSaleItemsSubtotal(items) {
+      return sumOrderItemsSubtotal(items)
+        + orderItemSubtotalAt(items, 8)
+        + orderItemSubtotalAt(items, 9);
+    }
+
+    // =========================================================================
+    // 4. VALIDADORES DE DOCUMENTO POR COLECCIÓN
+    // =========================================================================
+
+    // /users/{userId}: Perfil de cliente (sin contraseñas; rol fijo 'client')
+    function isValidUserPayload(data, expectedUserId) {
+      return data.keys().hasAll(['id', 'name', 'email', 'phone', 'address', 'role', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'phone', 'address', 'role', 'createdAt'])
+        && data.id is string && data.id == expectedUserId && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 30
+        && data.address is string && data.address.size() <= 240
+        && data.role is string && data.role == 'client'
+        && data.createdAt is timestamp;
+    }
+
+    // /products/{productId}: Pasteles del catálogo
+    function isValidProductPayload(data, expectedProductId) {
+      return data.keys().hasAll([
+          'name', 'category', 'shortDescription', 'description',
+          'ingredients', 'flavorNotes', 'imageUrl', 'featured',
+          'available', 'sizes', 'sizePrices', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'category', 'shortDescription', 'description',
+          'ingredients', 'flavorNotes', 'imageUrl', 'featured',
+          'available', 'sizes', 'sizePrices', 'createdAt', 'updatedAt',
+          'isHistorical', 'migratedByUid'
+        ])
+        && isValidOptionalDocId(data, expectedProductId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.category in ['Clásicos', 'Frutales', 'Chocolate', 'Eventos']
+        && data.shortDescription is string && data.shortDescription.size() <= 240
+        && data.description is string && data.description.size() <= 1500
+        && areAllIngredientsValid(data.ingredients)
+        && data.flavorNotes is string && data.flavorNotes.size() <= 240
+        && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 700000
+        && (
+          data.imageUrl.matches('^/src/assets/.*') ||
+          data.imageUrl.matches('^https://.*') ||
+          data.imageUrl.matches('^data:image/(png|jpeg|jpg|webp);base64,.*')
+        )
+        && data.featured is bool
+        && data.available is bool
+        && areAllProductSizesValid(data.sizes, data.sizePrices)
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // /orders/{orderId}: Pedidos en línea
+    function isValidOrderShipping(data, allowHistoricalShipping) {
+      return data.shippingFee is number && (
+        (
+          !allowHistoricalShipping && (
+            (data.deliveryType == 'Recoger en sucursal' && data.shippingFee == 0) ||
+            (data.deliveryType == 'Envío a domicilio' && (
+              (data.subtotal >= 900 && data.shippingFee == 0) ||
+              (data.subtotal < 900 && data.shippingFee == 75)
+            ))
+          )
+        ) || (
+          allowHistoricalShipping && data.shippingFee >= 0 && data.shippingFee <= 500
+        )
+      );
+    }
+
+    function isValidOrderPayload(data, expectedOrderId, allowHistoricalShipping) {
+      return data.keys().hasAll([
+          'folio', 'userId', 'customerName', 'customerEmail', 'customerPhone',
+          'deliveryType', 'deliveryAddress', 'deliveryDate', 'paymentMethod',
+          'notes', 'items', 'subtotal', 'shippingFee', 'total', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'folio', 'userId', 'customerName', 'customerEmail', 'customerPhone',
+          'deliveryType', 'deliveryAddress', 'deliveryDate', 'paymentMethod',
+          'notes', 'items', 'subtotal', 'shippingFee', 'total', 'status', 'createdAt',
+          'updatedAt', 'isHistorical', 'migratedByUid'
+        ])
+        && isValidOptionalDocId(data, expectedOrderId)
+        && data.folio is string && data.folio.size() >= 4 && data.folio.size() <= 32
+        && data.folio.matches('^DUL-[A-Z0-9\\-]+$')
+        && data.userId is string && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160
+        && data.customerPhone is string && data.customerPhone.size() <= 30
+        && data.deliveryType in ['Envío a domicilio', 'Recoger en sucursal']
+        && data.deliveryAddress is string
+        && (
+          (data.deliveryType == 'Recoger en sucursal' && data.deliveryAddress.size() <= 240) ||
+          (data.deliveryType == 'Envío a domicilio' && data.deliveryAddress.size() >= 5 && data.deliveryAddress.size() <= 240)
+        )
+        && data.deliveryDate is string && data.deliveryDate.size() == 10
+        && data.deliveryDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.paymentMethod in [
+          'Efectivo al recoger',
+          'Efectivo contra entrega',
+          'Efectivo en tienda',
+          'Transferencia bancaria'
+        ]
+        && data.notes is string && data.notes.size() <= 240
+        && areAllOrderItemsValid(data.items)
+        && data.subtotal is number && data.subtotal == sumOrderItemsSubtotal(data.items)
+        && isValidOrderShipping(data, allowHistoricalShipping)
+        && data.total is number && data.total == data.subtotal + data.shippingFee
+        && data.status in [
+          'Pendiente',
+          'Confirmado',
+          'En preparación',
+          'Listo para recoger',
+          'Listo para entrega',
+          'Entregado',
+          'Cancelado'
+        ]
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // /inPersonSales/{saleId}: Ventas presenciales en mostrador (solo Admin)
+    function isValidInPersonSalePayload(data, expectedSaleId) {
+      return data.keys().hasAll([
+          'folio', 'customerName', 'paymentMethod', 'items',
+          'subtotal', 'discount', 'total', 'notes',
+          'registeredByUid', 'registeredBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'folio', 'customerName', 'paymentMethod', 'items',
+          'subtotal', 'discount', 'total', 'notes',
+          'registeredByUid', 'registeredBy', 'createdAt',
+          'isHistorical', 'migratedByUid'
+        ])
+        && isValidOptionalDocId(data, expectedSaleId)
+        && data.folio is string && data.folio.size() >= 4 && data.folio.size() <= 32
+        && data.folio.matches('^VTA-[A-Z0-9\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.paymentMethod in ['Efectivo', 'Transferencia']
+        && areAllSaleItemsValid(data.items)
+        && data.subtotal is number && data.subtotal == sumSaleItemsSubtotal(data.items)
+        && data.discount is number && data.discount >= 0 && data.discount <= data.subtotal
+        && data.total is number && data.total == data.subtotal - data.discount
+        && data.notes is string && data.notes.size() <= 200
+        && data.registeredByUid is string
+        && data.registeredBy is string && data.registeredBy.size() >= 2 && data.registeredBy.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // 5. REGLAS POR COLECCIÓN
+    // =========================================================================
+
+    // /admins/{adminUid}: Solo el propio usuario puede comprobar si su UID existe aquí.
+    // Escritura totalmente bloqueada desde el cliente para evitar auto-asignación de rol admin.
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // /users/{userId}: Cada cliente accede solo a su perfil; no puede elevar su rol.
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPayload(incoming(), userId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserPayload(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'address'])) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // /products/{productId}: Lectura pública de disponibles; gestión exclusiva del Admin.
+    match /products/{productId} {
+      allow get: if isValidId(productId) && ((resource != null && existing().available == true) || isAdmin());
+      allow list: if resource.data.available == true || isAdmin();
+
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProductPayload(incoming(), productId)
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && (
+          (isLiveRecord(incoming()) && incoming().createdAt == request.time) ||
+          isValidHistoricalMigration(incoming())
+        );
+
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProductPayload(incoming(), productId)
+        && incoming().createdAt == existing().createdAt
+        && hasImmutableHistoricalMeta()
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // /orders/{orderId}: Pedidos nuevos siempre con validación estricta de precios, envío y estado.
+    // Migración histórica acotada únicamente a Admin con isHistorical == true y createdAt pasado.
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        (resource != null && existing().userId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(orderId)
+        && isSignedIn()
+        && (
+          (
+            isLiveRecord(incoming())
+            && isValidOrderPayload(incoming(), orderId, false)
+            && incoming().userId == request.auth.uid
+            && incoming().status == 'Pendiente'
+            && incoming().createdAt == request.time
+            && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+            && areAllOrderItemsVerifiedAgainstCatalog(incoming().items)
+          ) || (
+            isAdmin()
+            && isValidHistoricalMigration(incoming())
+            && isValidOrderPayload(incoming(), orderId, true)
+            && !('updatedAt' in incoming())
+          )
+        );
+
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && hasImmutableHistoricalMeta()
+        && isValidOrderPayload(incoming(), orderId, ('isHistorical' in existing() && existing().isHistorical == true))
+        && incoming().userId == existing().userId
+        && incoming().folio == existing().folio
+        && incoming().items == existing().items
+        && incoming().subtotal == existing().subtotal
+        && incoming().shippingFee == existing().shippingFee
+        && incoming().total == existing().total
+        && incoming().createdAt == existing().createdAt
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // /inPersonSales/{saleId}: Ventas en vivo con UID del Admin; migración histórica marcada aparte.
+    match /inPersonSales/{saleId} {
+      allow get: if isValidId(saleId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(saleId)
+        && isAdmin()
+        && isValidInPersonSalePayload(incoming(), saleId)
+        && (
+          (
+            isLiveRecord(incoming())
+            && incoming().registeredByUid == request.auth.uid
+            && incoming().createdAt == request.time
+          ) || (
+            isValidHistoricalMigration(incoming())
+            && incoming().registeredByUid == 'historical-migration'
+          )
+        );
+
+      allow update: if false;
+      allow delete: if isValidId(saleId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "users": [],
+  "products": [
+    {
+      "id": "cake-fresa-chantilly",
+      "name": "Nube de Fresa & Chantilly",
+      "category": "Frutales",
+      "shortDescription": "Bizcocho chiffon de vainilla relleno de fresas frescas y crema chantilly batida a mano.",
+      "description": "Nuestro pastel más querido de la casa. Capas ligeras de bizcocho esponjoso humedecido con almíbar ligero de vainilla de Papantla, relleno de compota artesanal de fresa y terminado con olanes suaves de chantilly natural y perlas de azúcar.",
+      "ingredients": [
+        "Harina orgánica",
+        "Fresas frescas de temporada",
+        "Crema para batir 35%",
+        "Vainilla natural",
+        "Perlas comestibles"
+      ],
+      "flavorNotes": "Ligero, fresco y delicadamente dulce.",
+      "imageUrl": "/src/assets/images/cake_fresa_chantilly_1795486837445.jpg",
+      "featured": true,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Chico",
+          "servings": "8 – 10 porciones",
+          "price": 540
+        },
+        {
+          "label": "Mediano",
+          "servings": "14 – 18 porciones",
+          "price": 780
+        },
+        {
+          "label": "Grande",
+          "servings": "24 – 28 porciones",
+          "price": 1150
+        }
+      ],
+      "createdAt": "2026-10-25T10:25:00.000Z"
+    },
+    {
+      "id": "cake-frambuesa-rosa",
+      "name": "Atelier Rosa & Frambuesa",
+      "category": "Frutales",
+      "shortDescription": "Terciopelo suave de frambuesa con betún de mantequilla suizo en tono rosa empolvado.",
+      "description": "Inspirado en la repostería romántica francesa. Dos capas de bizcocho terciopelo de frutos rojos con mermelada casera de frambuesa y un acabado Lambeth hecho a mano en betún de mantequilla suizo sabor pétalos y vainilla.",
+      "ingredients": [
+        "Frambuesas frescas",
+        "Mantequilla europea",
+        "Claras pasteurizadas",
+        "Extracto natural de rosas",
+        "Azúcar glas"
+      ],
+      "flavorNotes": "Aromático, balanceado entre acidez frutal y crema sedosa.",
+      "imageUrl": "/src/assets/images/cake_frambuesa_rosa_1795486838700.jpg",
+      "featured": true,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Chico",
+          "servings": "8 – 10 porciones",
+          "price": 590
+        },
+        {
+          "label": "Mediano",
+          "servings": "14 – 18 porciones",
+          "price": 850
+        },
+        {
+          "label": "Grande",
+          "servings": "24 – 28 porciones",
+          "price": 1240
+        }
+      ],
+      "createdAt": "2026-10-27T10:25:00.000Z"
+    },
+    {
+      "id": "cake-vainilla-perlas",
+      "name": "Perlas de Vainilla & Almendra",
+      "category": "Clásicos",
+      "shortDescription": "Bizcocho de almendra tostada con betún marfil, perlas nacaradas y moños de satín.",
+      "description": "Elegancia atemporal para celebraciones íntimas. Bizcocho húmedo de almendra molida y vaina de vainilla con relleno de crema diplomática y decoración coquette con perlas comestibles y lazos de listón blush.",
+      "ingredients": [
+        "Harina de almendra",
+        "Vaina de vainilla",
+        "Mantequilla sin sal",
+        "Leche entera",
+        "Perlas nacaradas"
+      ],
+      "flavorNotes": "Cremoso, tostado suave y notas cálidas de vainilla.",
+      "imageUrl": "/src/assets/images/cake_vainilla_perlas_1795486839910.jpg",
+      "featured": true,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Chico",
+          "servings": "8 – 10 porciones",
+          "price": 560
+        },
+        {
+          "label": "Mediano",
+          "servings": "14 – 18 porciones",
+          "price": 810
+        },
+        {
+          "label": "Grande",
+          "servings": "24 – 28 porciones",
+          "price": 1190
+        }
+      ],
+      "createdAt": "2026-10-30T10:25:00.000Z"
+    },
+    {
+      "id": "cake-chocolate-avellana",
+      "name": "Cacao Oscuro & Praliné",
+      "category": "Chocolate",
+      "shortDescription": "Pastel de cacao 70% con crema de avellana tostada y ganache sedoso.",
+      "description": "Para los amantes del chocolate profundo. Tres capas de bizcocho húmedo de cacao belga, relleno de praliné crujiente de avellana caramelizada y rosetones de crema moka suave.",
+      "ingredients": [
+        "Cacao belga 70%",
+        "Avellanas tostadas",
+        "Café espresso suave",
+        "Crema fresca",
+        "Mantequilla"
+      ],
+      "flavorNotes": "Intenso, aterciopelado y con textura crocante de avellana.",
+      "imageUrl": "/src/assets/images/cake_chocolate_avellana_1795486838601.jpg",
+      "featured": false,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Chico",
+          "servings": "8 – 10 porciones",
+          "price": 620
+        },
+        {
+          "label": "Mediano",
+          "servings": "14 – 18 porciones",
+          "price": 890
+        },
+        {
+          "label": "Grande",
+          "servings": "24 – 28 porciones",
+          "price": 1290
+        }
+      ],
+      "createdAt": "2026-11-04T10:25:00.000Z"
+    },
+    {
+      "id": "cake-limon-manzanilla",
+      "name": "Limón Meyer & Manzanilla",
+      "category": "Clásicos",
+      "shortDescription": "Bizcocho cítrico infusionado con flores de manzanilla, miel y betún ligero.",
+      "description": "Delicado y luminoso. Bizcocho esponjoso de limón amarillo con crema ligera infusionada con manzanilla silvestre, láminas de limón confitado y pequeñas flores comestibles.",
+      "ingredients": [
+        "Limón amarillo",
+        "Flores de manzanilla",
+        "Miel de azahar",
+        "Queso mascarpone",
+        "Flores comestibles"
+      ],
+      "flavorNotes": "Fresco, floral y equilibrado.",
+      "imageUrl": "/src/assets/images/cake_limon_lavanda_1795486840077.jpg",
+      "featured": false,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Chico",
+          "servings": "8 – 10 porciones",
+          "price": 550
+        },
+        {
+          "label": "Mediano",
+          "servings": "14 – 18 porciones",
+          "price": 790
+        },
+        {
+          "label": "Grande",
+          "servings": "24 – 28 porciones",
+          "price": 1160
+        }
+      ],
+      "createdAt": "2026-11-06T10:25:00.000Z"
+    },
+    {
+      "id": "cake-gran-ceremonia",
+      "name": "Grand Coquette Tres Pisos",
+      "category": "Eventos",
+      "shortDescription": "Pastel ceremonial de tres pisos con olanes Lambeth, rosas miniatura y perlas.",
+      "description": "Diseñado a la medida para bodas íntimas, quince años o aniversarios memorables. Tres pisos con sabores personalizables entre vainilla-frambuesa o almendra-limón, terminado con bordado vintage en betún y rosas deshidratadas.",
+      "ingredients": [
+        "Bizcocho de mantequilla",
+        "Compota artesanal",
+        "Betún suizo de vainilla",
+        "Rosas miniatura orgánicas",
+        "Listón de satín"
+      ],
+      "flavorNotes": "Sofisticado, equilibrado y pensado para lucir en mesa principal.",
+      "imageUrl": "/src/assets/images/hero_dulcette_cake_1795486837260.jpg",
+      "featured": false,
+      "available": true,
+      "sizes": [
+        {
+          "label": "Dos Pisos",
+          "servings": "35 – 40 porciones",
+          "price": 2450
+        },
+        {
+          "label": "Tres Pisos",
+          "servings": "60 – 70 porciones",
+          "price": 3850
+        }
+      ],
+      "createdAt": "2026-11-09T10:25:00.000Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-seed-1",
+      "folio": "DUL-1001",
+      "userId": "seed-client-1",
+      "customerName": "Valeria Mendoza",
+      "customerEmail": "valeria.mendoza@ejemplo.com",
+      "customerPhone": "55 2345 6789",
+      "deliveryType": "Envío a domicilio",
+      "deliveryAddress": "Calle Colima 142, Col. Roma Norte",
+      "deliveryDate": "2026-11-24",
+      "paymentMethod": "Transferencia bancaria",
+      "notes": "Tocar el timbre dos veces, por favor.",
+      "items": [
+        {
+          "productId": "cake-frambuesa-rosa",
+          "productName": "Atelier Rosa & Frambuesa",
+          "sizeLabel": "Mediano",
+          "unitPrice": 850,
+          "quantity": 1,
+          "subtotal": 850,
+          "dedication": "Feliz cumpleaños Sofía"
+        }
+      ],
+      "subtotal": 850,
+      "shippingFee": 0,
+      "total": 850,
+      "status": "En preparación",
+      "createdAt": "2026-11-23T14:25:00.000Z"
+    },
+    {
+      "id": "ord-seed-2",
+      "folio": "DUL-1002",
+      "userId": "seed-client-2",
+      "customerName": "Camila Navarro",
+      "customerEmail": "camila.navarro@ejemplo.com",
+      "customerPhone": "55 8765 4321",
+      "deliveryType": "Recoger en sucursal",
+      "deliveryAddress": "Sucursal Dulcette Atelier",
+      "deliveryDate": "2026-11-24",
+      "paymentMethod": "Efectivo contra entrega",
+      "notes": "",
+      "items": [
+        {
+          "productId": "cake-fresa-chantilly",
+          "productName": "Nube de Fresa & Chantilly",
+          "sizeLabel": "Chico",
+          "unitPrice": 540,
+          "quantity": 1,
+          "subtotal": 540,
+          "dedication": "Para mamá con amor"
+        }
+      ],
+      "subtotal": 540,
+      "shippingFee": 0,
+      "total": 540,
+      "status": "Listo para entrega",
+      "createdAt": "2026-11-24T11:25:00.000Z"
+    },
+    {
+      "id": "ord-seed-3",
+      "folio": "DUL-1003",
+      "userId": "seed-client-1",
+      "customerName": "Valeria Mendoza",
+      "customerEmail": "valeria.mendoza@ejemplo.com",
+      "customerPhone": "55 2345 6789",
+      "deliveryType": "Envío a domicilio",
+      "deliveryAddress": "Calle Colima 142, Col. Roma Norte",
+      "deliveryDate": "2026-11-20",
+      "paymentMethod": "Transferencia bancaria",
+      "notes": "",
+      "items": [
+        {
+          "productId": "cake-chocolate-avellana",
+          "productName": "Cacao Oscuro & Praliné",
+          "sizeLabel": "Mediano",
+          "unitPrice": 890,
+          "quantity": 1,
+          "subtotal": 890,
+          "dedication": ""
+        }
+      ],
+      "subtotal": 890,
+      "shippingFee": 0,
+      "total": 890,
+      "status": "Entregado",
+      "createdAt": "2026-11-19T16:25:00.000Z"
+    }
+  ],
+  "inPersonSales": [
+    {
+      "id": "pos-seed-1",
+      "folio": "VTA-2001",
+      "customerName": "Sofía Domínguez",
+      "paymentMethod": "Efectivo",
+      "items": [
+        {
+          "productId": "cake-vainilla-perlas",
+          "productName": "Perlas de Vainilla & Almendra",
+          "sizeLabel": "Chico",
+          "unitPrice": 560,
+          "quantity": 1,
+          "subtotal": 560,
+          "dedication": "Aniversario"
+        }
+      ],
+      "subtotal": 560,
+      "discount": 0,
+      "total": 560,
+      "notes": "Venta directa en mostrador",
+      "registeredBy": "Mostrador Dulcette",
+      "createdAt": "2026-11-24T12:25:00.000Z"
+    },
+    {
+      "id": "pos-seed-2",
+      "folio": "VTA-2002",
+      "customerName": "Público general",
+      "paymentMethod": "Transferencia",
+      "items": [
+        {
+          "productId": "cake-limon-manzanilla",
+          "productName": "Limón Meyer & Manzanilla",
+          "sizeLabel": "Mediano",
+          "unitPrice": 790,
+          "quantity": 1,
+          "subtotal": 790,
+          "dedication": ""
+        }
+      ],
+      "subtotal": 790,
+      "discount": 40,
+      "total": 750,
+      "notes": "Descuento cliente frecuente",
+      "registeredBy": "Mostrador Dulcette",
+      "createdAt": "2026-11-22T17:25:00.000Z"
+    }
+  ],
+  "nextOrderSeq": 1004,
+  "nextSaleSeq": 2003
+}

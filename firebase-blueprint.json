@@ -1,0 +1,459 @@
+{
+  "entities": {
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Registro protegido de UIDs con privilegios de administrador en Dulcette (/admins/{adminUid}). Solo editable desde Firebase Console.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Opcional; UID de Firebase Authentication del administrador (igual al ID del documento).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Opcional; UID de Firebase Authentication del administrador.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico de la cuenta administradora.",
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre del administrador.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Rol fijo de administrador."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Debe ser true para autorizar el acceso al panel de administración."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Fecha de alta."
+        }
+      },
+      "required": ["active"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Perfil operativo de cliente en /users/{userId}. Compatible con User en src/types.ts y sin contraseñas.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "UID de Firebase Authentication propietario del perfil.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre completo del cliente.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo electrónico asociado a Firebase Auth.",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "description": "Teléfono de contacto.",
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "description": "Dirección habitual de entrega.",
+          "maxLength": 240
+        },
+        "role": {
+          "type": "string",
+          "enum": ["client"],
+          "description": "Rol fijo de cliente al registrarse. Inmutable desde el cliente."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor al crear el perfil."
+        }
+      },
+      "required": ["id", "name", "email", "phone", "address", "role", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Pastel artesanal en /products/{productId}. Compatible con Product en src/types.ts más sizePrices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Opcional; si se incluye debe coincidir exactamente con {productId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre del pastel.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Clásicos", "Frutales", "Chocolate", "Eventos"],
+          "description": "Categoría del catálogo."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Descripción breve para tarjeta.",
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "description": "Descripción completa del pastel.",
+          "maxLength": 1500
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Lista acotada de hasta 15 ingredientes principales."
+        },
+        "flavorNotes": {
+          "type": "string",
+          "description": "Notas de sabor.",
+          "maxLength": 240
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Ruta de galería o URL segura de la imagen.",
+          "minLength": 5,
+          "maxLength": 700000
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Indica si aparece en la portada."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Disponibilidad visible para clientes."
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Lista de 1 a 6 presentaciones { label, servings, price }."
+        },
+        "sizePrices": {
+          "type": "object",
+          "description": "Mapa { [label]: price } sincronizado con sizes para validación de precios en Firestore Rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización en servidor."
+        },
+        "isHistorical": {
+          "type": "boolean",
+          "description": "Opcional; true solo en registros migrados desde data/dulcette-db.json."
+        },
+        "migratedByUid": {
+          "type": "string",
+          "description": "Opcional; UID del administrador que importó el registro histórico.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "shortDescription",
+        "description",
+        "ingredients",
+        "flavorNotes",
+        "imageUrl",
+        "featured",
+        "available",
+        "sizes",
+        "sizePrices",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido en línea en /orders/{orderId}. Compatible con Order en src/types.ts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Opcional; si se incluye debe coincidir exactamente con {orderId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folio": {
+          "type": "string",
+          "description": "Folio legible del pedido (ej. DUL-1004).",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^DUL-[A-Z0-9\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID del cliente dueño del pedido.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Nombre de quien recibe.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Correo del cliente.",
+          "maxLength": 160
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Teléfono de contacto.",
+          "maxLength": 30
+        },
+        "deliveryType": {
+          "type": "string",
+          "enum": ["Envío a domicilio", "Recoger en sucursal"],
+          "description": "Modalidad de entrega."
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Puede ir vacío si deliveryType es Recoger en sucursal; obligatorio (>= 5 caracteres) si es Envío a domicilio.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "deliveryDate": {
+          "type": "string",
+          "description": "Fecha deseada YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "Efectivo al recoger",
+            "Efectivo contra entrega",
+            "Efectivo en tienda",
+            "Transferencia bancaria"
+          ],
+          "description": "Métodos de pago gratuitos compatibles con Dulcette."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Indicaciones adicionales del cliente.",
+          "maxLength": 240
+        },
+        "items": {
+          "type": "array",
+          "description": "De 1 a 8 líneas de pasteles { productId, productName, sizeLabel, unitPrice, quantity, subtotal, dedication }."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Suma exacta de subtotales de items."
+        },
+        "shippingFee": {
+          "type": "number",
+          "description": "Costo de envío: 0 en sucursal o pedidos >= 900, 75 en envío < 900 (solo pedidos históricos migrados conservan su tarifa previa)."
+        },
+        "total": {
+          "type": "number",
+          "description": "subtotal + shippingFee."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pendiente",
+            "Confirmado",
+            "En preparación",
+            "Listo para recoger",
+            "Listo para entrega",
+            "Entregado",
+            "Cancelado"
+          ],
+          "description": "Estados operativos oficiales de Dulcette."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última actualización de estado."
+        },
+        "isHistorical": {
+          "type": "boolean",
+          "description": "Opcional; true solo en pedidos históricos migrados por Admin."
+        },
+        "migratedByUid": {
+          "type": "string",
+          "description": "Opcional; UID del administrador que importó el pedido histórico.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "folio",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "deliveryType",
+        "deliveryAddress",
+        "deliveryDate",
+        "paymentMethod",
+        "notes",
+        "items",
+        "subtotal",
+        "shippingFee",
+        "total",
+        "status",
+        "createdAt"
+      ]
+    },
+    "InPersonSale": {
+      "title": "InPersonSale",
+      "description": "Venta presencial en /inPersonSales/{saleId} registrada por el administrador o migrada como registro histórico.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Opcional; si se incluye debe coincidir exactamente con {saleId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folio": {
+          "type": "string",
+          "description": "Folio de venta presencial (ej. VTA-2003).",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^VTA-[A-Z0-9\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Nombre del cliente o Público general.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Efectivo", "Transferencia"],
+          "description": "Forma de pago en mostrador."
+        },
+        "items": {
+          "type": "array",
+          "description": "De 1 a 10 líneas vendidas en el ticket."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Suma exacta de subtotales de items."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Descuento aplicado (0 <= discount <= subtotal)."
+        },
+        "total": {
+          "type": "number",
+          "description": "subtotal - discount."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas de caja.",
+          "maxLength": 200
+        },
+        "registeredByUid": {
+          "type": "string",
+          "description": "UID del administrador que registró la venta nueva, o 'historical-migration' en ventas históricas.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registeredBy": {
+          "type": "string",
+          "description": "Nombre visible del administrador o etiqueta de mostrador histórico.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de registro de la venta."
+        },
+        "isHistorical": {
+          "type": "boolean",
+          "description": "Opcional; true solo en ventas históricas migradas desde data/dulcette-db.json."
+        },
+        "migratedByUid": {
+          "type": "string",
+          "description": "Opcional; UID del administrador que importó la venta histórica.",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "folio",
+        "customerName",
+        "paymentMethod",
+        "items",
+        "subtotal",
+        "discount",
+        "total",
+        "notes",
+        "registeredByUid",
+        "registeredBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Registro protegido de UIDs administradores. Solo editable desde Firebase Console."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Colección /users unificada con DulcetteDatabase.users."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Colección /products unificada con DulcetteDatabase.products."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Colección /orders unificada con DulcetteDatabase.orders."
+    },
+    "/inPersonSales/{saleId}": {
+      "schema": { "$ref": "#/entities/InPersonSale" },
+      "description": "Colección /inPersonSales unificada con DulcetteDatabase.inPersonSales."
+    }
+  }
+}
